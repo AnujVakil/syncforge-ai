@@ -16,7 +16,7 @@ test('landing, all workspace sections, deep links, refresh and mobile stay on th
   });
   page.on('response', response => { if (response.status() >= 400) invalidRequests.push(response.url()); });
   page.on('pageerror', error => errors.push(error.message));
-  page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()); });
+  page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text() + ' ' + entry.location().url); });
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'From partner files to actionable records.' })).toBeVisible();
   await page.getByRole('button', { name: 'Transform' }).click();

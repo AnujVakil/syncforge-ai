@@ -1,5 +1,7 @@
 # SyncForge AI browser demonstration
 
+[Open the public browser demo](https://anujvakil.github.io/syncforge-ai/)
+
 The browser demo is a separate Vite mode for the public GitHub Pages portfolio. It reuses the React operations workspace and uses a browser-local service. Visitors can explore all ten workspace sections without an account. Use synthetic documents only.
 
 ## Try a workflow

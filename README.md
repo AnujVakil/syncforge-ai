@@ -2,6 +2,10 @@
 
 **AI-Assisted B2B & EDI Integration Platform**
 
+[Explore the interactive browser demo](https://anujvakil.github.io/syncforge-ai/)
+
+The GitHub Pages demo processes synthetic documents in your browser and needs no login or installation. The full enterprise application runs with the local stack below and includes SQL Server, Azure Functions, SFTP, and hosted OpenAI integration. See the [browser demo guide](docs/BROWSER_DEMO.md).
+
 ## Overview
 
 SyncForge AI centralizes electronic document exchange between businesses, suppliers, carriers, and logistics partners. It validates incoming documents, converts partner-specific formats into canonical records, and gives operators a transaction history for troubleshooting and delivery recovery. Included demonstrations use synthetic trading partner data.
