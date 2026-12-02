@@ -1,6 +1,6 @@
 # Verification
 
-The acceptance environment uses Docker Desktop on Apple Silicon, SQL Server 2025 Developer under AMD64 emulation, a separate Azure Functions worker, Azurite, and OpenSSH. Acceptance on a Microsoft-supported SQL host, live Azure, and GitHub-hosted CI remains pending.
+The acceptance environment uses Docker Desktop on Apple Silicon, SQL Server 2025 Developer under AMD64 emulation, a separate Azure Functions worker, Azurite, and OpenSSH. Acceptance on a Microsoft-supported SQL host and live Azure remains pending.
 
 ## Reproduce the checks
 
@@ -56,4 +56,4 @@ The local web and SFTP images already apply Alpine updates from their release br
 | Chromium Playwright | 10 | 0 | 0 |
 | Total | 81 | 0 | 1 |
 
-The sole skip was `LiveOpenAiReturnsBothStructuredResults`. The paid test was intentionally excluded from this regression by withholding the key. The independently executed hosted SDK smoke results are recorded in [AI design](AI_DESIGN.md#hosted-smoke-results). The .NET Release build, TypeScript, frontend lint and production build, both Bicep templates, the offline evaluator, and workflow syntax validation passed locally. npm and NuGet reported no package advisories. The fresh-tree setup check generated three local login credentials, created an owner-readable environment file, and validated the Compose configuration. Live migration and integration checks used the existing local services and isolated test databases. GitHub-hosted CI remains pending a published branch and a successful run.
+The sole skip was `LiveOpenAiReturnsBothStructuredResults`. The paid test was intentionally excluded from this regression by withholding the key. The independently executed hosted SDK smoke results are recorded in [AI design](AI_DESIGN.md#hosted-smoke-results). The .NET Release build, TypeScript, frontend lint and production build, both Bicep templates, the offline evaluator, and workflow syntax validation passed locally. npm and NuGet reported no package advisories. The fresh-tree setup check generated three local login credentials, created an owner-readable environment file, and validated the Compose configuration. Live migration and integration checks used the existing local services and isolated test databases. The local counts above describe the publication candidate. See [GitHub Actions](https://github.com/AnujVakil/syncforge-ai/actions) for hosted results by commit.

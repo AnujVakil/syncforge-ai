@@ -76,15 +76,20 @@ Captured in Chromium from the running local stack with synthetic demonstration d
 
 ![SyncForge AI operations overview](docs/screenshots/overview.png)
 
+<details>
+<summary>View seven more product screens</summary>
+
 | Screen | Preview |
 | --- | --- |
-| Transactions | [Transaction records](docs/screenshots/transactions.png) |
-| Transaction detail | [X12 segment inspector](docs/screenshots/transaction-edi.png) |
-| Trading Partners | [Partner directory](docs/screenshots/trading-partners.png) |
-| Partner onboarding | [Synthetic partner setup](docs/screenshots/partner-onboarding.png) |
-| Mapping Studio | [Schema and mapping workspace](docs/screenshots/mapping-studio.png) |
-| AI Diagnostics | [Diagnostic work queue](docs/screenshots/ai-diagnostics.png) |
-| Analytics | [Operational analytics](docs/screenshots/analytics.png) |
+| Transactions | ![Transaction records](docs/screenshots/transactions.png) |
+| Transaction detail | ![X12 segment inspector](docs/screenshots/transaction-edi.png) |
+| Trading Partners | ![Partner directory](docs/screenshots/trading-partners.png) |
+| Partner onboarding | ![Synthetic partner setup](docs/screenshots/partner-onboarding.png) |
+| Mapping Studio | ![Schema and mapping workspace](docs/screenshots/mapping-studio.png) |
+| AI Diagnostics | ![Diagnostic work queue](docs/screenshots/ai-diagnostics.png) |
+| Analytics | ![Operational analytics](docs/screenshots/analytics.png) |
+
+</details>
 
 ## System architecture
 
@@ -185,7 +190,7 @@ Across nine bounded local runs, 180 synthetic documents completed and 36 duplica
 
 ## Known limitations
 
-Docker Compose is the verified local deployment. The [Azure templates and public demo plan](docs/AZURE_DEPLOYMENT.md) cover storage, a Functions worker, and a proposed controlled web environment. Public hosting, live Azure acceptance, and GitHub-hosted CI remain unverified.
+Docker Compose is the verified local deployment. The [Azure templates and public demo plan](docs/AZURE_DEPLOYMENT.md) cover storage, a Functions worker, and a proposed controlled web environment. Public hosting and live Azure acceptance remain unverified. See [GitHub Actions](https://github.com/AnujVakil/syncforge-ai/actions) for hosted CI results.
 
 X12 supports one interchange, group, and transaction within its documented segment subset. Mapping supports one repeated source level per output list. SQL Server ran under x64 emulation on Apple Silicon. Acceptance on a Microsoft-supported host remains pending. The [security guide](docs/SECURITY.md) records open container advisories. Hosted OpenAI mapping and diagnosis passed one synthetic SDK case each. Hosted inference through a deployed web application remains unverified. Local startup and the proposed public demo work without an OpenAI key.
 
