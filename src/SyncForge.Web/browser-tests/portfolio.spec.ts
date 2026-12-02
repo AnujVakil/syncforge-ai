@@ -67,9 +67,12 @@ test('processes, diagnoses, downloads, persists, and resets synthetic records', 
   await expect(page.locator('.metric').filter({ hasText: 'Total transactions' })).toContainText('9');
   await page.goto('demo/#/settings');
   page.once('dialog', dialog => dialog.accept());
-  await page.getByRole('button', { name: 'Reset demo data' }).click();
-  await expect(page.getByRole('button', { name: 'Reset demo data' })).toBeVisible();
-  await page.goto('demo/#/');
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button', { name: 'Reset demo data' }).click(),
+  ]);
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.locator('.metric').filter({ hasText: 'Total transactions' })).toContainText('8');
 });
 
