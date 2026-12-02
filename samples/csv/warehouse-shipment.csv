@@ -1,0 +1,3 @@
+shipmentId,orderId,shipmentDate,carrier,productId,quantity
+SHIP-DEMO-100,PO-DEMO-100,2026-12-01,Juniper Freight,PAPER-A4,12
+SHIP-DEMO-100,PO-DEMO-100,2026-12-01,Juniper Freight,PEN-BLUE,5

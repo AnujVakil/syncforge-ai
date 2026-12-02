@@ -1,0 +1,11 @@
+{
+  "orderId": "PO-DEMO-100",
+  "buyerId": "DEMO-RETAIL",
+  "supplierId": "DEMO-SUPPLY",
+  "currency": "USD",
+  "orderDate": "2026-11-30",
+  "lines": [
+    {"productId": "PAPER-A4", "quantity": 12, "unitPrice": 4.25},
+    {"productId": "PEN-BLUE", "quantity": 5, "unitPrice": 1.20}
+  ]
+}

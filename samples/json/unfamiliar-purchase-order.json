@@ -1,0 +1,6 @@
+{
+  "purchaseReference": "PO-DEMO-201",
+  "createdOn": "20261130",
+  "currency": "usd",
+  "products": [{"productId": "BINDER-A4", "unitCount": "7", "priceEach": "9.15"}]
+}

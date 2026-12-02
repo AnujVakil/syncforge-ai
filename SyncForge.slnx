@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/SyncForge.Api/SyncForge.Api.csproj" />
+  <Project Path="src/SyncForge.Core/SyncForge.Core.csproj" />
+  <Project Path="src/SyncForge.Infrastructure/SyncForge.Infrastructure.csproj" />
+  <Project Path="src/SyncForge.Functions/SyncForge.Functions.csproj" />
+  <Project Path="tests/SyncForge.UnitTests/SyncForge.UnitTests.csproj" />
+  <Project Path="tests/SyncForge.IntegrationTests/SyncForge.IntegrationTests.csproj" />
+  <Project Path="evaluations/SyncForge.AiEval/SyncForge.AiEval.csproj" />
+</Solution>

@@ -1,0 +1,109 @@
+name: Continuous integration
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git --config /repo/.gitleaks.toml --redact /repo
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore SyncForge.slnx
+      - run: dotnet build SyncForge.slnx --no-restore -c Release
+      - run: dotnet test SyncForge.slnx --no-build -c Release
+      - run: dotnet run --project evaluations/SyncForge.AiEval --no-build -c Release
+      - run: dotnet list SyncForge.slnx package --vulnerable --include-transitive
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: src/SyncForge.Web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/SyncForge.Web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+  infrastructure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          az bicep install
+          az bicep build --file infrastructure/azure/storage.bicep --outdir "$RUNNER_TEMP"
+          az bicep build --file infrastructure/azure/worker.bicep --outdir "$RUNNER_TEMP"
+  live-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Generate local configuration and build images
+        shell: bash
+        run: |
+          umask 077
+          scripts/setup.sh > "$RUNNER_TEMP/syncforge-login"
+          password=$(awk '$1=="admin" {print $2}' "$RUNNER_TEMP/syncforge-login")
+          echo "::add-mask::$password"
+          echo "SYNCFORGE_E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+          operator_password=$(awk '$1=="operator" {print $2}' "$RUNNER_TEMP/syncforge-login")
+          echo "::add-mask::$operator_password"
+          echo "SYNCFORGE_E2E_OPERATOR_PASSWORD=$operator_password" >> "$GITHUB_ENV"
+          ssh-keygen -q -t ed25519 -N '' -C syncforge-ci -f "$RUNNER_TEMP/syncforge-sftp-key"
+          echo "SYNCFORGE_TEST_SFTP_KEY=$RUNNER_TEMP/syncforge-sftp-key" >> "$GITHUB_ENV"
+          export SYNCFORGE_SFTP_AUTHORIZED_KEY="$(cat "$RUNNER_TEMP/syncforge-sftp-key.pub")"
+          scripts/start.sh
+      - name: Check API and run SQL integration
+        shell: bash
+        run: |
+          curl --retry 12 --retry-all-errors --retry-delay 2 -fsS http://localhost:5080/api/health
+          source .env
+          export SYNCFORGE_TEST_SQL="Server=127.0.0.1,1433;User ID=sa;Password=$SYNCFORGE_SQL_PASSWORD;Encrypt=True;TrustServerCertificate=True"
+          export SYNCFORGE_LIVE_SQL="$SYNCFORGE_TEST_SQL;Database=SyncForge"
+          export SYNCFORGE_TEST_STORAGE=UseDevelopmentStorage=true
+          export SYNCFORGE_TEST_SFTP_PORT=2222
+          export SYNCFORGE_LIVE_URL=http://localhost:5080
+          export SYNCFORGE_LIVE_PASSWORD="$SYNCFORGE_E2E_PASSWORD"
+          export SYNCFORGE_TEST_SFTP_PASSWORD="$SYNCFORGE_SFTP_PASSWORD"
+          export SYNCFORGE_TEST_SFTP_FINGERPRINT="$(docker compose exec -T sftp ssh-keygen -lf /keys/ssh_host_ed25519_key.pub | awk '{print $2}')"
+          dotnet test tests/SyncForge.IntegrationTests
+      - name: Run browser workflows against the live stack
+        working-directory: src/SyncForge.Web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Stop development services
+        if: always()
+        run: if test -f .env; then docker compose --profile local-sql down -v; fi

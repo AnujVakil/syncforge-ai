@@ -1,0 +1,7 @@
+<Shipment>
+  <shipmentId>SHIP-CARRIER-100</shipmentId>
+  <orderId>PO-DEMO-100</orderId>
+  <shipmentDate>2026-12-01</shipmentDate>
+  <carrier>Juniper Freight</carrier>
+  <items><productId>PAPER-A4</productId><quantity>12</quantity></items>
+</Shipment>

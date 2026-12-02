@@ -1,0 +1,42 @@
+{
+  "mode": "rule-based with separately scored SDK fixtures",
+  "totalCases": 52,
+  "mapping": {
+    "cases": 25,
+    "correct": 113,
+    "predictions": 113,
+    "expected": 113,
+    "precision": 1,
+    "recall": 1,
+    "invalidSuggestionRate": 0,
+    "missingDetection": 1,
+    "ambiguityDetection": 1
+  },
+  "deterministicPreview": {
+    "passed": 16,
+    "total": 16
+  },
+  "diagnosis": {
+    "cases": 17,
+    "rubricMatch": 1,
+    "evidenceValid": 1
+  },
+  "humanReview": 1,
+  "invalidRuleRejection": 1,
+  "sdkFixtureRejection": 1,
+  "adversarialEgress": {
+    "passed": 3,
+    "total": 3
+  },
+  "provider": {
+    "hostedResponses": 0,
+    "measuredRequests": 0,
+    "models": [],
+    "inputTokens": null,
+    "outputTokens": null,
+    "requestLatenciesMs": []
+  },
+  "meanProcessingMs": 1.73,
+  "estimatedApiCostUsd": null,
+  "mismatches": []
+}
