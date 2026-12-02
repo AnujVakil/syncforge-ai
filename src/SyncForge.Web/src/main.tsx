@@ -49,7 +49,10 @@ function App() {
   const canManage = browserDemo || user.role === 'Administrator';
   const pageName = nav.find(([path]) => path === location.pathname)?.[1] ?? 'Transaction detail';
   return <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
-    <a className="skip-link" href="#main-content">Skip to content</a>
+    <a className="skip-link" href="#main-content" onClick={browserDemo ? event => {
+      event.preventDefault();
+      document.getElementById('main-content')?.focus();
+    } : undefined}>Skip to content</a>
     <aside className="sidebar"><div className="brand"><span><Workflow size={21} /></span><div>SyncForge <b>AI</b><small>Integration operations</small></div></div>
       <nav id="primary-nav" aria-label="Primary navigation">{nav.map(([path, title, Icon]) =>
         <NavLink key={path} to={path} end={path === '/'} aria-label={title} title={title}><Icon size={17} /><span>{title}</span></NavLink>)}</nav>
@@ -127,7 +130,7 @@ function SettingsPage({ user }: { user: Session }) {
   return <><Heading title="Settings" subtitle="Session and service configuration." /><div className="equal-grid">
     <Panel title="Current session"><dl><dt>Username</dt><dd>{user.username}</dd><dt>Role</dt><dd>{user.role}</dd><dt>Partner access</dt><dd>{user.role === 'Administrator' ? 'All partners' : partners.data ? `${partners.data.length} assigned partners` : 'Checking…'}</dd></dl></Panel>
     <Panel title="AI assistance"><ErrorText error={assistant.error} /><dl><dt>Configured provider</dt><dd>{assistant.data?.configuredProvider ?? 'Checking…'}</dd><dt>Provider state</dt><dd>{assistant.data?.state?.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() ?? 'Checking…'}</dd><dt>Fallback</dt><dd>{assistant.data?.fallbackProvider ?? 'Checking…'}</dd></dl></Panel>
-    <Panel title="Service health"><dl><dt>Database</dt><dd>{health.data?.database ?? 'SQL Server'}</dd><dt>Status</dt><dd>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</dd><dt>{browserDemo ? 'Payload storage' : 'Blob storage'}</dt><dd>{storage.data?.blob ?? 'Checking…'}</dd><dt>{browserDemo ? 'Processing' : 'Processing queue'}</dt><dd>{storage.data?.queue ?? 'Checking…'}</dd></dl>{!browserDemo && <a href="/openapi/v1.json">OpenAPI specification</a>}</Panel>
+    <Panel title="Service health"><dl><dt>Database</dt><dd>{health.data?.database ?? (browserDemo ? 'Browser-local storage' : 'SQL Server')}</dd><dt>Status</dt><dd>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</dd><dt>{browserDemo ? 'Payload storage' : 'Blob storage'}</dt><dd>{storage.data?.blob ?? 'Checking…'}</dd><dt>{browserDemo ? 'Processing' : 'Processing queue'}</dt><dd>{storage.data?.queue ?? 'Checking…'}</dd></dl>{!browserDemo && <a href="/openapi/v1.json">OpenAPI specification</a>}</Panel>
     {browserDemo && <Panel title="Browser workspace"><div className="inside"><p>Uploads and changes are stored on this device. Reset removes them and restores the synthetic records.</p><button onClick={() => void resetDemo()}>Reset demo data</button></div></Panel>}
     {user.role === 'Administrator' && <Panel title="Worker and backlog">
       <ErrorText error={worker.error} /><dl><dt>Dispatcher heartbeat</dt><dd>{worker.data?.status ?? 'Checking…'}</dd>

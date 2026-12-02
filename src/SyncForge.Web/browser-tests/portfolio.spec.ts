@@ -31,6 +31,11 @@ test('landing, all workspace sections, deep links, refresh and mobile stay on th
   }
   await page.reload();
   await expect(page.getByRole('button', { name: 'Reset demo data' })).toBeVisible();
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await skip.focus();
+  await skip.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page).toHaveURL(/#\/settings$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
   await expect(page.getByRole('link', { name: 'Explore Interactive Demo' })).toBeVisible();
