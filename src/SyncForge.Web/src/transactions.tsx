@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
-import { api, type Audit, date, type Diagnosis, docTypes, type Paged, type Partner, states, type Transaction, useApi, words } from './api';
+import { api, browserDemo, type Audit, date, type Diagnosis, docTypes, type Paged, type Partner, states, type Transaction, useApi, words } from './api';
 import { Badge, Empty, ErrorText, Heading, Loading, Panel, Select } from './ui';
+import { DownloadLink } from './demo/download';
+import { samples } from './demo/samples';
 import { CopyText, PayloadViewer } from './payload';
 
 export function TransactionTable({ items, loading }: { items: Transaction[]; loading?: boolean }) {
@@ -30,7 +32,7 @@ export function Transactions({ mode }: { mode: 'transactions' | 'documents' | 'f
   });
   const rows = useApi<Paged>(`/transactions?${params}`, true);
   function filter(key: string, value: string) { setPage(1); setFilters(current => ({ ...current, [key]: value })); }
-  const title = { transactions: 'Transactions', documents: 'Document Explorer', failed: 'Failed Transactions', diagnostics: 'AI Diagnostics' }[mode];
+  const title = { transactions: 'Transactions', documents: 'Document Explorer', failed: 'Failed Transactions', diagnostics: browserDemo ? 'Diagnostics' : 'AI Diagnostics' }[mode];
   return <><Heading title={title} subtitle={mode === 'diagnostics' ? 'Open a failed transaction to request or review a diagnosis.' : 'Filter document activity and inspect individual processing records.'}
     action={!failed && <button className="primary" onClick={() => setUpload(!upload)}><Upload size={17} /> Upload document</button>} />
     {upload && <Uploader partners={partners.data ?? []} />}
@@ -50,6 +52,7 @@ export function Transactions({ mode }: { mode: 'transactions' | 'documents' | 'f
   </>;
 }
 function Uploader({ partners }: { partners: Partner[] }) {
+  const [fixture, setFixture] = useState('');
   const [partnerId, setPartnerId] = useState('');
   const [type, setType] = useState('');
   const [error, setError] = useState<unknown>();
@@ -58,12 +61,21 @@ function Uploader({ partners }: { partners: Partner[] }) {
   return <Panel title="Upload inbound document"><form className="form-grid" onSubmit={async event => {
     event.preventDefault(); setPending(true); setError(null);
     const body = new FormData(event.currentTarget); body.set('partnerId', partnerId); body.set('type', type);
-    try { const result = await api<{ id: string }>('/transactions/upload', body); navigate(`/transactions/${result.id}`); }
+    try {
+      const sample = browserDemo ? samples.find(item => item.id === body.get('sample')) : undefined;
+      const result = await (sample
+        ? api<{ id: string }>('/transactions/ingest', { partnerId: sample.partnerId, type: sample.type, content: sample.content })
+        : api<{ id: string }>('/transactions/upload', body));
+      navigate(`/transactions/${result.id}`);
+    }
     catch (failure) { setError(failure); } finally { setPending(false); }
   }}>
-    <Select label="Trading partner" value={partnerId} empty="Choose partner" options={partners.filter(p => p.active).map(p => [p.id, p.name])} onChange={v => { setPartnerId(v); setType(''); }} />
+    {browserDemo && <label className="wide">Synthetic sample<select name="sample" value={fixture} onChange={event => setFixture(event.target.value)}>
+      <option value="">Use a local file</option>{samples.map(sample => <option key={sample.id} value={sample.id}>{sample.name}</option>)}
+    </select></label>}
+    {!fixture && <><Select label="Trading partner" value={partnerId} empty="Choose partner" options={partners.filter(p => p.active).map(p => [p.id, p.name])} onChange={v => { setPartnerId(v); setType(''); }} />
     <Select label="Document type" value={type} empty="Choose type" options={partners.find(p => p.id === partnerId)?.documentTypes ?? []} onChange={setType} />
-    <label>File<input type="file" name="file" required /></label><div><button className="primary" disabled={pending || !partnerId || !type}>Submit document</button></div><ErrorText error={error} />
+    <label>File<input type="file" name="file" required /></label></>}<div><button className="primary" disabled={pending || (!fixture && (!partnerId || !type))}>Submit document</button></div><ErrorText error={error} />
   </form></Panel>;
 }
 
@@ -85,7 +97,7 @@ export function TransactionDetail() {
   const t = detail.data?.transaction;
   async function action(name: string) {
     setPending(true); setError(null); setNotice('');
-    try { await api(`${key}/${name}`, {}); await client.invalidateQueries({ queryKey: [key] }); setNotice(name === 'retry' ? 'Replay scheduled.' : 'Diagnosis saved.'); }
+    try { await api(`${key}/${name}`, {}); await client.invalidateQueries({ queryKey: [key] }); setNotice(name === 'retry' ? (browserDemo ? 'Local replay finished.' : 'Replay scheduled.') : 'Diagnosis saved.'); }
     catch (failure) { setError(failure); } finally { setPending(false); }
   }
   let rendered = payload.data;
@@ -110,7 +122,7 @@ export function TransactionDetail() {
             ? 'A duplicate receipt was ignored.' : 'The referenced order has no matching record for this partner.'}</li>)}</ul>}
         {(eligible || Boolean(detail.data.advisories?.length)) && <div className="actions inside">{eligible && <button disabled={pending || (Boolean(t.outbound) && t.outboundFormat === 'X12' && !t.deliveryDeadLetterFrom)} onClick={() => { if (window.confirm('Replay this transaction? A delivery retry will resend the existing output.')) void action('retry'); }}><RotateCcw size={16} /> Replay</button>}<button disabled={pending} onClick={() => void action('diagnose')}><Sparkles size={16} /> Request diagnosis</button></div>}
       </Panel>
-      <Panel title="Document payload" action={<div className="actions">{payload.data !== undefined && <><CopyText key={payloadKind} value={payload.data} label="Copy payload" /><a className="button" href={`/api${key}/payload?kind=${payloadKind}&download=true`}><Download size={16} /> Download</a></>}</div>}>
+      <Panel title="Document payload" action={<div className="actions">{payload.data !== undefined && <><CopyText key={payloadKind} value={payload.data} label="Copy payload" /><DownloadLink className="button" path={`${key}/payload?kind=${payloadKind}&download=true`} filename={`syncforge-${payloadKind}.${format?.toLowerCase() ?? 'txt'}`}><Download size={16} /> Download</DownloadLink></>}</div>}>
         <div className="tabs">{['original', 'canonical', 'outbound'].map(kind => <button key={kind} aria-pressed={kind === payloadKind} className={kind === payloadKind ? 'selected' : ''} disabled={kind === 'canonical' && !t.canonical || kind === 'outbound' && !t.outbound} onClick={() => setPayloadKind(kind)}>{kind}</button>)}</div>
         <ErrorText error={payload.error} />{payload.isPending ? <Loading label="Loading payload…" /> : rendered !== undefined && payload.data !== undefined && <PayloadViewer key={payloadKind} source={payload.data} formatted={rendered} format={format} />}
       </Panel>
@@ -119,7 +131,7 @@ export function TransactionDetail() {
         <Panel title="Processing attempts">{detail.data.attempts.length ? <ul className="activity-list">{detail.data.attempts.map(attempt => <li key={attempt.id}><strong>Attempt {attempt.number} · {attempt.outcome}</strong><span>{date(attempt.startedAt)}</span></li>)}</ul> : <Empty>No processing attempts yet.</Empty>}</Panel>
       </div>
       <Panel title="Processing timeline"><ul className="activity-list">{detail.data.timeline.map(item => <li key={item.id}><strong>{item.action}</strong><span>{item.actor} · {date(item.createdAt)}</span></li>)}</ul></Panel>
-      <Panel title="Diagnostic history" action={<span className="quiet">{provider.data?.configuredProvider === 'Rule-based' ? 'OpenAI not configured' : provider.data?.configuredProvider === 'OpenAI' ? 'OpenAI configured' : ''}</span>}>{detail.data.diagnoses.length ? detail.data.diagnoses.map(record => {
+      <Panel title="Diagnostic history" action={<span className="quiet">{browserDemo ? 'Rule-based · runs in browser' : provider.data?.configuredProvider === 'Rule-based' ? 'OpenAI not configured' : provider.data?.configuredProvider === 'OpenAI' ? 'OpenAI configured' : ''}</span>}>{detail.data.diagnoses.length ? detail.data.diagnoses.map(record => {
         const diagnosis = JSON.parse(record.result) as Diagnosis;
         return <article className="diagnosis" key={record.id}><small>{diagnosis.provider} · {date(record.createdAt)} · {diagnosis.reviewRequired === false ? 'Review optional' : 'Review required'}{diagnosis.confidence != null && ` · ${Math.round(diagnosis.confidence * 100)}% confidence`}</small>{diagnosis.fallbackReason && <p className="quiet">{diagnosis.fallbackReason}</p>}<h3>{diagnosis.probableCause}</h3><p>{diagnosis.correctiveAction}</p><p>{diagnosis.retryRecommended ? 'Replay may help after investigation.' : 'Inspect and correct the input before resubmitting.'}</p>{diagnosis.evidence.length > 0 && <p className="mono">{diagnosis.evidence.join(', ')}</p>}</article>;
       }) : <Empty>No diagnoses recorded.</Empty>}</Panel>
@@ -128,6 +140,7 @@ export function TransactionDetail() {
 }
 
 function formatXml(source: string) {
+  if (browserDemo && /<!\s*(?:DOCTYPE|ENTITY)/i.test(source)) return source;
   const doc = new DOMParser().parseFromString(source, 'application/xml');
   if (doc.querySelector('parsererror')) return source;
   return source.replace(/>\s*</g, '>\n<').split('\n').reduce<{ indent: number; lines: string[] }>((output, line) => {

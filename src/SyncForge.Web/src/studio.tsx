@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { GitCompare, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { api, type Audit, date, docTypes, formats, type Partner, type Rule, useApi, type Version } from './api';
+import { maxBytes } from './demo/documents';
+import { samples } from './demo/samples';
+import { api, browserDemo, type Audit, date, docTypes, formats, type Partner, type Rule, useApi, type Version } from './api';
 import { Badge, Empty, ErrorText, Heading, Panel, Select } from './ui';
 
 type Suggestions = { format: string; fields: string[]; targets: string[]; required?: string[]; profiles?: { path: string; type: string }[]; suggestion: {
@@ -16,7 +18,7 @@ export function Studio({ admin }: { admin: boolean }) {
   const [partnerId, setPartnerId] = useState(params.get('partner') ?? '');
   const [type, setType] = useState(params.get('type') ?? 'PurchaseOrder');
   const [format, setFormat] = useState('Json');
-  const [content, setContent] = useState(() => params.has('partner') ? sessionStorage.getItem('syncforge.sample') ?? '' : '');
+  const [content, setContent] = useState(() => params.has('partner') ? sessionStorage.getItem(browserDemo ? 'syncforge.browser.sample' : 'syncforge.sample') ?? '' : '');
   const assistant = useApi<{ configuredProvider: string; state?: string }>('/assistant/status');
   const [assisted, setAssisted] = useState(false);
   const [origin, setOrigin] = useState('Manual draft');
@@ -57,7 +59,14 @@ export function Studio({ admin }: { admin: boolean }) {
           if (partner) setType(partner.documentTypes[0]);
         }} />
         <Select label="Canonical type" value={type} options={partners.data?.find(p => p.id === partnerId)?.documentTypes ?? docTypes} onChange={value => { setType(value); reset(); }} />
-        <label>Load sample file<input type="file" onChange={async e => { setContent(await e.target.files?.[0]?.text() ?? ''); reset(); }} /></label>
+        {browserDemo && <label>Load synthetic sample<select defaultValue="" onChange={event => {
+          const sample = samples.find(item => item.id === event.target.value);
+          if (!sample) return;
+          setPartnerId(sample.partnerId); setType(sample.type); setContent(sample.content); setRules([]); setError(null); reset();
+        }}><option value="">Choose sample</option>{samples.map(sample => <option key={sample.id} value={sample.id}>{sample.name}</option>)}</select></label>}
+        <label>Load sample file<input type="file" onChange={async e => { const file = e.target.files?.[0]; setError(null);
+          if (browserDemo && file && file.size > maxBytes) { setContent(''); reset(); setError(new Error('Browser demo documents are limited to 128 KiB.')); return; }
+          setContent(await file?.text() ?? ''); reset(); }} /></label>
         <Select label="Draft input format" value={format} options={formats.slice(0, 3)} onChange={value => { setFormat(value); setPreview(undefined); }} />
         <label className="wide">Sample content<textarea value={content} onChange={e => { setContent(e.target.value); reset(); }} rows={6} spellCheck={false} /></label>
         <div className="actions wide"><button type="button" disabled={!content || pending} onClick={() => void run(async () => {

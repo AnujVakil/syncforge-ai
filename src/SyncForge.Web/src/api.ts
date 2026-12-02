@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useQuery } from '@tanstack/react-query';
 
 export type Partner = {
@@ -34,7 +35,16 @@ export class ApiError extends Error {
   }
 }
 
+export const browserDemo = import.meta.env.MODE === "browser-demo";
+
 export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', cancel?: AbortSignal): Promise<T> {
+  if (browserDemo) {
+    try { return await (await import('./demo/service')).demoRequest<T>(path, body, method); }
+    catch (error) {
+      if (error instanceof Error && 'status' in error) throw new ApiError(Number(error.status), error.message);
+      throw error;
+    }
+  }
   const form = body instanceof FormData;
   const deadline = AbortSignal.timeout(45_000);
   const signal = cancel ? AbortSignal.any([cancel, deadline]) : deadline;

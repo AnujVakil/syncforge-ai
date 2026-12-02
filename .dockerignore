@@ -43,3 +43,4 @@ IMPLEMENTATION_STATUS.md
 **/*~
 backups
 artifacts
+**/dist-demo

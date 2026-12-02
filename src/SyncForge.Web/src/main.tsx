@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Activity, ArrowLeftRight, Blocks, ChartNoAxesCombined, CircleAlert, FileStack, GitFork, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
-import { api, ApiError, type Audit, date, type Session, useApi } from './api';
+import { api, ApiError, browserDemo, type Audit, date, type Session, useApi } from './api';
 import { Empty, ErrorText, Heading, Loading, Panel, Select } from './ui';
 import { Dashboard } from './overview';
 import { Transactions, TransactionDetail } from './transactions';
@@ -15,7 +15,7 @@ const nav = [
   ['/', 'Overview', LayoutDashboard], ['/transactions', 'Transactions', ArrowLeftRight],
   ['/partners', 'Trading Partners', Blocks], ['/mappings', 'Mapping Studio', GitFork],
   ['/documents', 'Document Explorer', FileStack], ['/failed', 'Failed Transactions', CircleAlert],
-  ['/diagnostics', 'AI Diagnostics', Sparkles], ['/analytics', 'Analytics', ChartNoAxesCombined],
+  ['/diagnostics', browserDemo ? 'Diagnostics' : 'AI Diagnostics', Sparkles], ['/analytics', 'Analytics', ChartNoAxesCombined],
   ['/audit', 'Audit Logs', ShieldCheck], ['/settings', 'Settings', Settings],
 ] as const;
 
@@ -46,6 +46,7 @@ function App() {
   }
   if (!session.data) return <SignIn onLogin={user => client.setQueryData(['/auth/session'], user)} />;
   const user = session.data;
+  const canManage = browserDemo || user.role === 'Administrator';
   const pageName = nav.find(([path]) => path === location.pathname)?.[1] ?? 'Transaction detail';
   return <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
     <a className="skip-link" href="#main-content">Skip to content</a>
@@ -55,12 +56,13 @@ function App() {
       <div className="sidebar-footer"><Activity size={15} /> Operations workspace</div>
     </aside>
     <div className="workspace">
-      <div className="topbar"><div className="top-context"><button className="icon-button" onClick={toggleSidebar} aria-controls="primary-nav" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button><span><span className="breadcrumb-root">Operations <b>/</b> </span>{pageName}</span></div><div><Link to="/settings" className={`health-link ${health.data?.status === "Healthy" ? "healthy" : ""}`}><i />{health.data?.status === "Healthy" ? "API healthy" : health.isPending ? "Checking API" : "API unavailable"}</Link><span className="avatar">{user.username[0].toUpperCase()}</span><span className="user"><strong>{user.username}</strong><small>{user.role}</small></span><button className="icon-button" aria-label="Sign out" onClick={async () => { await api('/auth/logout', {}); client.clear(); }}><LogOut size={17} /></button></div></div>
+      {browserDemo && <aside className="demo-strip" aria-label="Browser demo notice"><strong>Browser demo</strong><span>Data stays in this browser. Do not upload confidential business information.</span><a href={import.meta.env.BASE_URL}>Project overview</a></aside>}
+      <div className="topbar"><div className="top-context"><button className="icon-button" onClick={toggleSidebar} aria-controls="primary-nav" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button><span><span className="breadcrumb-root">Operations <b>/</b> </span>{pageName}</span></div><div><Link to="/settings" className={`health-link ${health.data?.status === "Healthy" ? "healthy" : ""}`}><i />{browserDemo ? "Local workspace" : health.data?.status === "Healthy" ? "API healthy" : health.isPending ? "Checking API" : "API unavailable"}</Link><span className="avatar">{user.username[0].toUpperCase()}</span><span className="user"><strong>{user.username}</strong><small>{user.role}</small></span>{!browserDemo && <button className="icon-button" aria-label="Sign out" onClick={async () => { await api('/auth/logout', {}); client.clear(); }}><LogOut size={17} /></button>}</div></div>
       <main id="main-content" tabIndex={-1}><Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/analytics" element={<Dashboard analytics />} />
-        <Route path="/partners" element={<Partners admin={user.role === 'Administrator'} />} />
-        <Route path="/mappings" element={<Studio admin={user.role === 'Administrator'} />} />
+        <Route path="/partners" element={<Partners admin={canManage} />} />
+        <Route path="/mappings" element={<Studio admin={canManage} />} />
         <Route path="/transactions" element={<Transactions key="transactions" mode="transactions" />} />
         <Route path="/documents" element={<Transactions key="documents" mode="documents" />} />
         <Route path="/failed" element={<Transactions key="failed" mode="failed" />} />
@@ -116,10 +118,17 @@ function SettingsPage({ user }: { user: Session }) {
   const worker = useApi<{ status: string; heartbeat?: string; dueOutbox: number; deadLetters: number }>(
     '/health/worker', 30_000, user.role === 'Administrator');
   const assistant = useApi<{ configuredProvider: string; fallbackProvider: string; state?: string }>('/assistant/status');
+  async function resetDemo() {
+    if (!window.confirm('Reset this browser workspace and delete your demo records?')) return;
+    (await import('./demo/service')).resetWorkspace();
+    sessionStorage.removeItem('syncforge.browser.sample');
+    window.location.reload();
+  }
   return <><Heading title="Settings" subtitle="Session and service configuration." /><div className="equal-grid">
     <Panel title="Current session"><dl><dt>Username</dt><dd>{user.username}</dd><dt>Role</dt><dd>{user.role}</dd><dt>Partner access</dt><dd>{user.role === 'Administrator' ? 'All partners' : partners.data ? `${partners.data.length} assigned partners` : 'Checking…'}</dd></dl></Panel>
     <Panel title="AI assistance"><ErrorText error={assistant.error} /><dl><dt>Configured provider</dt><dd>{assistant.data?.configuredProvider ?? 'Checking…'}</dd><dt>Provider state</dt><dd>{assistant.data?.state?.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() ?? 'Checking…'}</dd><dt>Fallback</dt><dd>{assistant.data?.fallbackProvider ?? 'Checking…'}</dd></dl></Panel>
-    <Panel title="Service health"><dl><dt>Database</dt><dd>{health.data?.database ?? 'SQL Server'}</dd><dt>Status</dt><dd>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</dd><dt>Blob storage</dt><dd>{storage.data?.blob ?? 'Checking…'}</dd><dt>Processing queue</dt><dd>{storage.data?.queue ?? 'Checking…'}</dd></dl><a href="/openapi/v1.json">OpenAPI specification</a></Panel>
+    <Panel title="Service health"><dl><dt>Database</dt><dd>{health.data?.database ?? 'SQL Server'}</dd><dt>Status</dt><dd>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</dd><dt>{browserDemo ? 'Payload storage' : 'Blob storage'}</dt><dd>{storage.data?.blob ?? 'Checking…'}</dd><dt>{browserDemo ? 'Processing' : 'Processing queue'}</dt><dd>{storage.data?.queue ?? 'Checking…'}</dd></dl>{!browserDemo && <a href="/openapi/v1.json">OpenAPI specification</a>}</Panel>
+    {browserDemo && <Panel title="Browser workspace"><div className="inside"><p>Uploads and changes are stored on this device. Reset removes them and restores the synthetic records.</p><button onClick={() => void resetDemo()}>Reset demo data</button></div></Panel>}
     {user.role === 'Administrator' && <Panel title="Worker and backlog">
       <ErrorText error={worker.error} /><dl><dt>Dispatcher heartbeat</dt><dd>{worker.data?.status ?? 'Checking…'}</dd>
       <dt>Last completed dispatch</dt><dd>{worker.data?.heartbeat ? date(worker.data.heartbeat) : '—'}</dd>
@@ -128,8 +137,12 @@ function SettingsPage({ user }: { user: Session }) {
   </div></>;
 }
 
-createRoot(document.getElementById('root')!).render(
+const root = createRoot(document.getElementById('root')!);
+const Router = browserDemo ? HashRouter : BrowserRouter;
+if (browserDemo && !window.location.pathname.endsWith('/demo/') && !window.location.pathname.endsWith('/demo/index.html')) {
+  void import('./demo/landing').then(({ Landing }) => root.render(<Landing />));
+} else root.render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <BrowserRouter><App /></BrowserRouter>
+    <Router><App /></Router>
   </QueryClientProvider>,
 );

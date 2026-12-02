@@ -47,3 +47,5 @@ id_dsa*
 *~
 /backups/
 /artifacts/
+
+src/SyncForge.Web/dist-demo/

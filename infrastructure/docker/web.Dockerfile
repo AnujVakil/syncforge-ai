@@ -3,6 +3,7 @@ WORKDIR /web
 COPY src/SyncForge.Web/package*.json ./
 RUN npm ci
 COPY src/SyncForge.Web/ ./
+COPY samples/ /samples/
 RUN npm run build
 
 FROM nginx:alpine

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, Clock3, Network, Percent } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { type Paged, type Partner, failure, success, useApi, words } from './api';
+import { browserDemo, type Paged, type Partner, failure, success, useApi, words } from './api';
 import { Empty, ErrorText, Heading, Loading, Panel, Select } from './ui';
 import { TransactionTable } from './transactions';
 
@@ -47,9 +47,9 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
       <Select label="Reporting period" value={daysCount} onChange={setDaysCount} options={['7', '30', '90'].map(value => [value, `Last ${value} days`])} />
       <Select label="Trading partner" empty="All visible partners" value={partnerId} onChange={setPartnerId} options={(partners.data ?? []).map(p => [p.id, p.name])} />
     </div></Panel>}
-    {!analytics && Boolean(summary.data?.demoPartners) && <p className="quiet analytics-context">Includes activity from partners labeled Demo.</p>}
+    {!browserDemo && !analytics && Boolean(summary.data?.demoPartners) && <p className="quiet analytics-context">Includes activity from partners labeled Demo.</p>}
     <ErrorText error={summary.error || trends.error || partners.error} />
-    {analytics && summary.data && <p className="quiet analytics-context">{summary.data.deliveryFailures} transactions with a current delivery issue</p>}
+    {!browserDemo && analytics && summary.data && <p className="quiet analytics-context">{summary.data.deliveryFailures} transactions with a current delivery issue</p>}
     <div className="metrics">{metrics.map(([key, title, Icon, unit]) => <div className="metric" key={key}><div><span>{title}</span><Icon size={18} /></div><strong>{summary.data ? summary.data[key].toLocaleString(undefined, { maximumFractionDigits: 1 }) + unit : '—'}</strong></div>)}</div>
     <div className="chart-grid">
       <Panel title="Transaction volume" action={<span className="quiet">Last {analytics ? daysCount : '30'} days · UTC</span>}>
@@ -68,8 +68,8 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
       <Panel title="Partner activity">
         {trends.data?.partners.length ? <ul className="activity-list">{trends.data.partners.map((partner, index) => <li key={partner.id ?? index}><div>{partner.name}{partner.code && <small className="partner-code">{partner.code}</small>}</div><strong>{partner.count}</strong></li>)}</ul> : <Empty>No partner activity.</Empty>}
       </Panel>
-      <Panel title="System health"><div className="health"><span className={health.data ? 'online' : ''} /><strong>API and SQL Server</strong><small>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</small></div><dl><dt>Payload blobs</dt><dd>{storage.data?.blob ?? (storage.isPending ? 'Checking…' : 'Unavailable')}</dd>
-      <dt>Processing queue</dt><dd>{storage.data?.queue ?? (storage.isPending ? 'Checking…' : 'Unavailable')}</dd></dl></Panel>
+      <Panel title="System health"><div className="health"><span className={health.data ? 'online' : ''} /><strong>{browserDemo ? 'Browser workspace' : 'API and SQL Server'}</strong><small>{health.data?.status ?? (health.isPending ? 'Checking…' : 'Unavailable')}</small></div><dl><dt>{browserDemo ? 'Payload storage' : 'Payload blobs'}</dt><dd>{storage.data?.blob ?? (storage.isPending ? 'Checking…' : 'Unavailable')}</dd>
+      <dt>{browserDemo ? 'Processing' : 'Processing queue'}</dt><dd>{storage.data?.queue ?? (storage.isPending ? 'Checking…' : 'Unavailable')}</dd></dl></Panel>
     </div>
     {!analytics && <>
       <Panel title="Recent transactions" action={<Link to="/transactions">See all <ArrowRight size={15} /></Link>}><ErrorText error={recent.error} /><TransactionTable items={recent.data?.items ?? []} loading={recent.isPending} /></Panel>

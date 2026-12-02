@@ -132,3 +132,6 @@ pre { background: #132039; border-radius: 5px; }
 .paths li { border-bottom: 1px solid #edf2f8; padding-block: 6px; }
 .analytics-context { margin-bottom: 10px; }
 .partner-code { color: var(--muted); display: block; font-size: 10px; margin-top: 2px; }
+
+.demo-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 8px 16px; background: #dcefeb; color: #164a46; border-bottom: 1px solid #bad8d2; }
+.demo-strip a { margin-inline-start: auto; font-weight: 650; }
